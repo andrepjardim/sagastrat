@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx shadcn@latest init --yes --defaults)",
+      "Bash(npx shadcn@latest init --yes --defaults -b neutral)",
+      "Bash(npx shadcn@latest add badge card input label select separator sheet sidebar skeleton badge)",
+      "Bash(npx shadcn@latest add badge card input label select separator sheet sidebar skeleton slider)",
+      "Bash(npx tsc:*)",
+      "Bash(node -e \"const rw = require\\(''react-window''\\); console.log\\(Object.keys\\(rw\\)\\);\")",
+      "Bash(find l:/MIPA_v2/node_modules -name *.d.ts -path *radix-ui*select*)",
+      "Bash(find l:/MIPA_v2/node_modules -name index.d.ts -path *select*)",
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
+      "Bash(npm list:*)",
+      "Bash(node -e \"const p=require\\(''./package.json''\\); console.log\\(p.dependencies.recharts\\)\")"
+    ]
+  }
+}

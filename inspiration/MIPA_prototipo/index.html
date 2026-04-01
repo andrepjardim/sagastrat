@@ -1,0 +1,2931 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>APJ · MIPA v0.55</title>
+
+    <!-- ── External Libraries ───────────────────────────────────────── -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- ── Static geographic data — RAM parishes (always available) ── -->
+    <script src="js/freguesias_ram.js"></script>
+
+    <!-- ── App stylesheet ───────────────────────────────────────────── -->
+    <link rel="stylesheet" href="css/mipa.css" />
+  </head>
+  <body>
+    <!-- ══════════════════════════════════════════════
+     TOPBAR
+══════════════════════════════════════════════ -->
+    <div id="topbar">
+      <div class="tb-logo">
+        <div class="tb-logo-icon">APJ</div>
+        <div class="tb-logo-text">
+          <strong>MIPA</strong>
+          <span class="logo-version">v0.55 · Prospecção</span>
+        </div>
+      </div>
+
+      <div class="tb-breadcrumb" id="tb-breadcrumb">
+        <span>Mapa</span>
+      </div>
+
+      <div id="stats-pill"><b>0</b> imóveis</div>
+      <div class="tb-spacer"></div>
+
+      <div class="tb-actions">
+        <!-- Report split -->
+        <div style="position: relative" id="report-wrap">
+          <div class="tb-split">
+            <button
+              class="tb-btn"
+              id="btn-report"
+              disabled
+              onclick="toggleReportMenu()"
+              title="Exportar relatório"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+                />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              Relatório
+            </button>
+            <button
+              class="tb-btn"
+              id="btn-report-arrow"
+              disabled
+              onclick="toggleReportMenu()"
+            >
+              ▾
+            </button>
+          </div>
+          <div id="report-menu" class="float-menu">
+            <div
+              class="fm-item"
+              onclick="
+                exportReport();
+                closeReportMenu();
+              "
+            >
+              📊 Excel (.xlsx)
+            </div>
+            <div
+              class="fm-item"
+              onclick="
+                exportReportPDF();
+                closeReportMenu();
+              "
+            >
+              📄 PDF (novo separador)
+            </div>
+          </div>
+        </div>
+
+        <!-- Save split -->
+        <div style="position: relative" id="save-wrap">
+          <div class="tb-split">
+            <button
+              class="tb-btn accent"
+              id="btn-save"
+              disabled
+              onclick="saveSessionJSON()"
+              title="Guardar (Ctrl+S)"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
+                />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              Guardar
+            </button>
+            <button
+              class="tb-btn accent"
+              id="btn-save-arrow"
+              disabled
+              onclick="toggleSaveMenu()"
+            >
+              ▾
+            </button>
+          </div>
+          <div id="save-menu" class="float-menu">
+            <div
+              class="fm-item"
+              onclick="
+                saveSessionJSON();
+                closeSaveMenu();
+              "
+            >
+              💾 Guardar (JSON)
+            </div>
+            <div
+              class="fm-item"
+              onclick="
+                saveSessionAs();
+                closeSaveMenu();
+              "
+            >
+              📁 Guardar como…
+            </div>
+            <div class="fm-sep"></div>
+            <div
+              class="fm-item"
+              onclick="
+                saveSessionXLSX();
+                closeSaveMenu();
+              "
+            >
+              📊 Exportar Excel
+            </div>
+          </div>
+        </div>
+
+        <!-- User -->
+        <div class="tb-user">
+          <div class="tb-avatar">A</div>
+          <div>
+            <div class="tb-user-name">APJ Consultor</div>
+            <div class="tb-user-role">Admin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input type="file" id="consultores-input" accept=".xlsx,.xls,.csv" />
+    <input type="file" id="peritos-input" accept=".xlsx,.xls,.csv" />
+    <input type="file" id="session-input" accept=".apjsession,.xlsx,.json" />
+    <input type="file" id="file-input" accept=".xlsx,.xls" />
+
+    <!-- ══════════════════════════════════════════════
+     APP BODY
+══════════════════════════════════════════════ -->
+    <div id="app-body">
+      <!-- LEFT NAV -->
+      <nav id="left-nav">
+        <div class="nav-section-label">Vistas</div>
+
+        <div class="nav-item active" id="nav-map" onclick="switchView('map')">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+            <line x1="9" y1="3" x2="9" y2="18" />
+            <line x1="15" y1="6" x2="15" y2="21" />
+          </svg>
+          Mapa
+        </div>
+
+        <div class="nav-item" id="nav-dash" onclick="switchView('dash')">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+          Dashboard
+        </div>
+        <div
+          class="nav-item"
+          id="nav-zones"
+          onclick="
+            switchView('map');
+            setTimeout(() => setTab('zones'), 80);
+          "
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+            <line x1="8" y1="2" x2="8" y2="18" />
+            <line x1="16" y1="6" x2="16" y2="22" />
+          </svg>
+          Zonas
+          <span class="nav-badge" id="nav-zones-badge" style="display: none"
+            >0</span
+          >
+        </div>
+        <div
+          class="nav-item"
+          id="nav-routes"
+          onclick="
+            switchView('map');
+            setTimeout(() => setTab('routes'), 80);
+          "
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <circle cx="5" cy="5" r="2" />
+            <circle cx="19" cy="12" r="2" />
+            <circle cx="5" cy="19" r="2" />
+            <path d="M5 7v10M7 5h8a2 2 0 012 2v3M19 14v3a2 2 0 01-2 2H7" />
+          </svg>
+          Rotas
+          <span class="nav-badge" id="nav-routes-badge" style="display: none"
+            >0</span
+          >
+        </div>
+        <div class="nav-section-label" style="margin-top: 8px">Dados</div>
+
+        <div
+          class="nav-item"
+          onclick="document.getElementById('file-input').click()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Carregar Excel
+        </div>
+
+        <div class="nav-item" onclick="openSCEImportPanel()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+          </svg>
+          SCE Import
+        </div>
+        <!-- Hidden file input for SCE Excel import -->
+        <input
+          type="file"
+          id="sce-excel-input"
+          accept=".xlsx,.xls"
+          onchange="importSCEExcel(event)"
+        />
+
+        <div class="nav-item" id="btn-geo" disabled onclick="startGeocoding()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+          Geocodificar
+        </div>
+
+        <div class="nav-section-label" style="margin-top: 8px">Referências</div>
+
+        <div
+          class="nav-item"
+          onclick="consultoresBtnClick()"
+          id="consultores-btn"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span id="consultores-btn-label">Consultores</span>
+        </div>
+
+        <div class="nav-item" onclick="peritosBtnClick()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 00-3-3.87" />
+            <path d="M16 3.13a4 4 0 010 7.75" />
+          </svg>
+          <span id="peritos-btn-label">Peritos</span>
+        </div>
+
+        <div class="nav-spacer"></div>
+        <div class="nav-divider"></div>
+
+        <div
+          class="nav-item"
+          onclick="document.getElementById('session-input').click()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Carregar sessão
+        </div>
+      </nav>
+
+      <!-- CONTENT -->
+      <div id="content">
+        <!-- ══ VIEW: MAP ══ -->
+        <div class="app-view active" id="view-map">
+          <!-- Map itself -->
+          <div id="map">
+            <div id="drop-hint">Larga aqui para posicionar o pin</div>
+            <div class="empty" id="empty-state">
+              <div class="empty-icon">🗺️</div>
+              <div class="empty-text">
+                Carrega um ficheiro Excel SCE para começar
+              </div>
+            </div>
+
+            <!-- Search bar overlay -->
+            <div id="map-search-bar">
+              <div id="map-search-wrap">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  style="color: var(--t3); flex-shrink: 0"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  id="search"
+                  placeholder="Pesquisar morada, certificado, artigo…"
+                />
+              </div>
+              <div id="layer-btn" title="Camadas do mapa">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 17 12 22 22 17" />
+                  <polyline points="2 12 12 17 22 12" />
+                </svg>
+              </div>
+            </div>
+            <div id="layer-menu"></div>
+
+            <!-- Add pin -->
+            <div id="btn-add-pin" onclick="toggleAddPin()">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <line x1="12" y1="2" x2="12" y2="8" />
+                <line x1="12" y1="16" x2="12" y2="22" />
+                <line x1="2" y1="12" x2="8" y2="12" />
+                <line x1="16" y1="12" x2="22" y2="12" />
+              </svg>
+              <span id="btn-add-pin-label">Adicionar pin personalizado</span>
+            </div>
+          </div>
+
+          <!-- Right panel: List / Filters / Ungeo -->
+          <div id="map-panel">
+            <div class="sb-tabs">
+              <div class="sb-tab active" onclick="setTab('list')">Lista</div>
+              <div class="sb-tab" onclick="setTab('filters')">Filtros</div>
+              <div
+                class="sb-tab"
+                id="tab-ungeo"
+                onclick="setTab('ungeo')"
+                style="display: none"
+              >
+                <div class="sb-tab" id="tab-zones" onclick="setTab('zones')">
+                  Zonas
+                </div>
+                Sem local
+              </div>
+              <div class="sb-tab" id="tab-routes" onclick="setTab('routes')">
+                Rotas
+              </div>
+            </div>
+
+            <!-- LIST -->
+            <div class="sb-panel active" id="panel-list">
+              <div class="sb-head-list">
+                <input type="text" id="search-dup" style="display: none" />
+              </div>
+              <div class="prog-wrap" id="prog-wrap">
+                <div class="prog-bar"><div id="prog-fill"></div></div>
+                <div class="prog-info">
+                  <span id="prog-lbl">A geocodificar…</span>
+                  <span id="prog-cnt">0/0</span>
+                </div>
+              </div>
+              <div id="cert-list"></div>
+            </div>
+
+            <!-- FILTERS -->
+            <div class="sb-panel" id="panel-filters">
+              <div class="filt-group">
+                <span class="filt-label">Classe energética</span>
+                <div class="chips" id="chips-classe"></div>
+              </div>
+              <div class="filt-group">
+                <span class="filt-label">Estado certificado</span>
+                <div class="chips" id="chips-estado"></div>
+              </div>
+              <div class="filt-group">
+                <span class="filt-label">Tipo de documento</span>
+                <div class="chips" id="chips-tipo"></div>
+              </div>
+              <div class="filt-group">
+                <span class="filt-label">Estado de prospeção</span>
+                <div class="chips" id="chips-contactado"></div>
+              </div>
+              <div class="filt-group">
+                <span class="filt-label">Consultor</span>
+                <div class="chips" id="chips-consultor"></div>
+              </div>
+              <div class="filt-group">
+                <span class="filt-label">Nº Certificado</span>
+                <input
+                  type="text"
+                  class="filt-input"
+                  id="f-cert"
+                  placeholder="SCE…"
+                />
+              </div>
+              <div class="filt-row">
+                <div class="filt-group">
+                  <span class="filt-label">Emissão de</span>
+                  <input type="date" class="filt-input" id="f-em-from" />
+                </div>
+                <div class="filt-group">
+                  <span class="filt-label">até</span>
+                  <input type="date" class="filt-input" id="f-em-to" />
+                </div>
+              </div>
+              <div class="filt-row">
+                <div class="filt-group">
+                  <span class="filt-label">Validade de</span>
+                  <input type="date" class="filt-input" id="f-val-from" />
+                </div>
+                <div class="filt-group">
+                  <span class="filt-label">até</span>
+                  <input type="date" class="filt-input" id="f-val-to" />
+                </div>
+              </div>
+              <div
+                class="filt-group"
+                id="filt-group-zone"
+                style="display: none"
+              >
+                <span class="filt-label">Zona</span>
+                <div
+                  class="chips"
+                  id="chips-zone-f"
+                  style="max-height: 100px; overflow-y: auto"
+                ></div>
+              </div>
+              <div
+                class="filt-group"
+                id="filt-group-freg"
+                style="display: none"
+              >
+                <span class="filt-label">Freguesia</span>
+                <div
+                  class="chips"
+                  id="chips-freg"
+                  style="max-height: 140px; overflow-y: auto; gap: 3px"
+                ></div>
+              </div>
+              <span class="filt-reset" onclick="resetFilters()"
+                >↺ Limpar todos os filtros</span
+              >
+            </div>
+
+            <div class="sb-panel" id="panel-zones">
+              <div
+                style="
+                  display: flex;
+                  gap: 6px;
+                  flex-wrap: wrap;
+                  padding: 10px 10px 6px;
+                  flex-shrink: 0;
+                "
+              >
+                <button class="tb-btn" onclick="startZoneDraw()">
+                  + Nova Zona
+                </button>
+                <button
+                  class="tb-btn"
+                  onclick="document.getElementById('zone-import-input').click()"
+                  title="Importar zonas (GeoJSON, KML, KMZ)"
+                >
+                  Importar zonas
+                </button>
+                <button class="tb-btn" onclick="exportZonesGeoJSON()">
+                  Exportar
+                </button>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  gap: 6px;
+                  flex-wrap: wrap;
+                  padding: 0 10px 8px;
+                  flex-shrink: 0;
+                  border-bottom: 1px solid var(--b1);
+                "
+              >
+                <button
+                  class="tb-btn"
+                  id="btn-freg-toggle"
+                  onclick="toggleFregVisibility()"
+                  title="Mostrar/esconder fronteiras das 54 freguesias da RAM"
+                  style="font-size: 10px"
+                >
+                  👁 Fronteiras: ON
+                </button>
+              </div>
+              <input
+                type="file"
+                id="zone-import-input"
+                accept=".geojson,.json,.kml,.kmz"
+                style="display: none"
+                onchange="importZonesGeoJSON(event)"
+              />
+              <div
+                id="zones-list"
+                style="flex: 1; overflow-y: auto; padding: 0 10px 10px"
+              >
+                <div
+                  style="
+                    font-size: 11px;
+                    color: var(--t3);
+                    text-align: center;
+                    padding: 24px 0;
+                  "
+                >
+                  Sem zonas criadas.<br />Clica em <b>Nova Zona</b> para
+                  desenhar.
+                </div>
+              </div>
+            </div>
+            <div class="sb-panel" id="panel-ungeo">
+              <div
+                style="
+                  padding: 9px 10px;
+                  font-size: 10px;
+                  color: var(--t3);
+                  border-bottom: 1px solid var(--b1);
+                  flex-shrink: 0;
+                "
+              >
+                Arrasta para o mapa para posicionar
+              </div>
+              <div id="ungeo-list" style="flex: 1; overflow-y: auto"></div>
+            </div>
+
+            <!-- DASH (hidden panel — required by setTab JS logic) -->
+            <div class="sb-panel" id="panel-dash" style="display: none">
+              <div id="dash-content"></div>
+            </div>
+
+            <!-- ROUTES panel — inside sidebar, same level as other sb-panels -->
+            <div
+              class="sb-panel"
+              id="panel-routes"
+              style="display: none; flex-direction: column"
+            >
+              <div
+                style="
+                  display: flex;
+                  gap: 6px;
+                  padding: 10px 10px 8px;
+                  flex-shrink: 0;
+                  border-bottom: 1px solid var(--b1);
+                "
+              >
+                <button
+                  class="tb-btn"
+                  onclick="openNewRouteModal()"
+                  style="flex: 1"
+                >
+                  + Nova Rota
+                </button>
+                <button
+                  class="tb-btn"
+                  onclick="clearRoutePreview()"
+                  title="Limpar visualização no mapa"
+                  style="font-size: 10px"
+                >
+                  🗺️ Limpar
+                </button>
+              </div>
+              <div
+                id="routes-list"
+                style="flex: 1; overflow-y: auto; padding: 8px 10px 10px"
+              >
+                <div
+                  style="
+                    font-size: 11px;
+                    color: var(--t3);
+                    text-align: center;
+                    padding: 24px 12px;
+                  "
+                >
+                  Sem rotas criadas.<br />Clica em <b>+ Nova Rota</b> para
+                  planear.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ VIEW: DASHBOARD ══ -->
+        <div class="app-view" id="view-dash">
+          <div class="dash-header">
+            <div>
+              <div class="dash-title">Dashboard</div>
+              <div class="dash-subtitle">
+                Visão geral de prospeção e angariações
+              </div>
+            </div>
+            <div class="dash-header-actions">
+              <button class="tb-btn" onclick="switchView('map')">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                </svg>
+                Abrir mapa
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI row — populated by buildDashboard via dash-content, but also here statically -->
+          <div id="dash-kpi-row" class="kpi-row">
+            <!-- Populated by JS below -->
+          </div>
+
+          <!-- Main dashboard grid -->
+          <div
+            class="dash-grid"
+            id="dash-main-grid"
+            style="flex: 1; min-height: 0"
+          >
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+      <!-- /content -->
+    </div>
+    <!-- /app-body -->
+
+    <!-- ══ SCE PIN POPUP ══ -->
+    <div class="overlay" id="overlay" onclick="maybeclosePopup(event)">
+      <div class="popup" id="popup">
+        <div class="pop-head">
+          <div class="pop-badge" id="pop-badge"></div>
+          <div class="pop-titles">
+            <div class="pop-num" id="pop-num"></div>
+            <div class="pop-addr" id="pop-addr"></div>
+            <button
+              id="pop-regeo-btn"
+              style="
+                margin-top: 5px;
+                padding: 3px 10px;
+                font-size: 10px;
+                background: var(--s3);
+                border: 1px solid var(--b2);
+                color: var(--t2);
+                border-radius: 4px;
+                cursor: pointer;
+                font-family: inherit;
+              "
+              title="Re-geolocalizar com a morada actual"
+            >
+              📍 Geolocalizar
+            </button>
+            <a class="pop-link" id="pop-link" href="#" target="_blank"
+              >Ver no SCE.pt ↗</a
+            >
+          </div>
+          <div class="pop-close" onclick="closePopup()">×</div>
+        </div>
+        <div class="pop-tabs">
+          <div class="pop-tab active" onclick="setPopTab('sce')">
+            Certificado
+          </div>
+          <div class="pop-tab" onclick="setPopTab('extra')">Info extra</div>
+          <div class="pop-tab" onclick="setPopTab('history')">Histórico</div>
+          <div class="pop-tab" onclick="setPopTab('files')">Ficheiros</div>
+          <!-- Tab Avaliação – SCE pin -->
+          <div class="pop-tab" onclick="setPopTab('valuation')">
+            ACM - Avaliação
+          </div>
+        </div>
+        <div class="pop-panel active" id="poptab-sce">
+          <div class="pop-grid" id="pop-grid"></div>
+          <div class="pop-del-wrap">
+            <button
+              class="btn btn-danger"
+              id="pop-del-btn"
+              style="display: none"
+              onclick="deleteSCEPin()"
+            >
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M10 11v6M14 11v6" />
+                <path d="M9 6V4h6v2" />
+              </svg>
+              Remover pin
+            </button>
+          </div>
+        </div>
+        <div class="pop-panel" id="poptab-extra">
+          <div class="extra-grid">
+            <div class="extra-field full">
+              <label style="display: flex; align-items: center; gap: 5px">
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                >
+                  <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                </svg>
+                Zona
+              </label>
+              <div
+                id="ex-zona-display"
+                style="
+                  padding: 6px 10px;
+                  background: var(--s3);
+                  border: 1px solid var(--b1);
+                  border-radius: var(--r1);
+                  font-size: 12px;
+                  color: var(--t3);
+                  font-style: italic;
+                  min-height: 30px;
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                "
+              >
+                <span
+                  id="ex-zona-dot"
+                  style="
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    display: inline-block;
+                    flex-shrink: 0;
+                    background: var(--t4);
+                  "
+                ></span>
+                <span id="ex-zona-name">Sem zona atribuída</span>
+              </div>
+            </div>
+            <div class="extra-field full">
+              <label>Consultor responsável</label>
+              <select class="consultor-select" id="ex-consultor">
+                <option value="">— Sem consultor atribuído —</option>
+              </select>
+            </div>
+            <div class="extra-field full">
+              <label>Nome do proprietário</label>
+              <input
+                type="text"
+                id="ex-proprietario"
+                placeholder="Nome do proprietário / representante"
+              />
+            </div>
+            <div class="extra-field full">
+              <label>Contacto</label>
+              <input
+                type="text"
+                id="ex-contacto"
+                placeholder="Telefone, email…"
+              />
+            </div>
+            <div class="extra-field full">
+              <label>Estado de prospeção</label>
+              <div class="pipeline-stages" id="popup-pipeline">
+                <div
+                  class="ps-btn ps-prospecto"
+                  data-stage="prospecto"
+                  onclick="selectPipeline(this)"
+                >
+                  Prospecto
+                </div>
+                <div
+                  class="ps-btn ps-contactado"
+                  data-stage="contactado"
+                  onclick="selectPipeline(this)"
+                >
+                  Contactado
+                </div>
+                <div
+                  class="ps-btn ps-reuniao"
+                  data-stage="reuniao"
+                  onclick="selectPipeline(this)"
+                >
+                  Reunião
+                </div>
+                <div
+                  class="ps-btn ps-negociacao"
+                  data-stage="negociacao"
+                  onclick="selectPipeline(this)"
+                >
+                  Negociação
+                </div>
+                <div
+                  class="ps-btn ps-angariado"
+                  data-stage="angariado"
+                  onclick="selectPipeline(this)"
+                >
+                  Angariado
+                </div>
+                <div
+                  class="ps-btn ps-perdido"
+                  data-stage="perdido"
+                  onclick="selectPipeline(this)"
+                >
+                  Perdido
+                </div>
+                <div
+                  class="ps-btn ps-nao_angariavel"
+                  data-stage="nao_angariavel"
+                  onclick="selectPipeline(this)"
+                >
+                  Não Angariável
+                </div>
+              </div>
+            </div>
+            <div class="extra-field">
+              <label>Data de contacto</label>
+              <input type="date" id="ex-data-contacto" />
+            </div>
+            <div class="extra-field">
+              <label>Interesse</label>
+              <select id="ex-interesse">
+                <option value="">—</option>
+                <option>Alto</option>
+                <option>Médio</option>
+                <option>Baixo</option>
+                <option>Sem interesse</option>
+              </select>
+            </div>
+            <div class="extra-field full">
+              <label>Comentários / notas</label>
+              <textarea
+                id="ex-comentarios"
+                placeholder="Notas sobre este imóvel…"
+              ></textarea>
+            </div>
+          </div>
+          <button class="btn btn-p save-btn" onclick="saveExtra()">
+            Guardar informação extra
+          </button>
+        </div>
+        <div class="pop-panel" id="poptab-history">
+          <div class="history-log" id="history-log"></div>
+          <div class="history-add">
+            <textarea
+              id="history-input"
+              placeholder="Regista uma interação… (Ctrl+Enter para guardar)"
+              onkeydown="
+                if (event.ctrlKey && event.key === 'Enter') addHistoryEntry();
+              "
+            ></textarea>
+            <button
+              class="btn btn-p"
+              style="align-self: flex-end; padding: 8px 11px"
+              onclick="addHistoryEntry()"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <div class="pop-panel" id="poptab-files">
+          <div class="files-list" id="files-list"></div>
+          <input
+            type="file"
+            id="file-attach-input"
+            multiple
+            onchange="attachFiles(event)"
+          />
+          <div
+            class="file-add-btn"
+            onclick="document.getElementById('file-attach-input').click()"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"
+              />
+            </svg>
+            Anexar ficheiro
+          </div>
+        </div>
+        <!-- PAINEL AVALIAÇÃO SCE -->
+        <div class="pop-panel" id="poptab-valuation">
+          <div class="valuation-trigger">
+            <div class="vt-info" id="vt-info-sce">
+              <!-- preenchido dinamicamente -->
+            </div>
+            <div
+              id="scraper-status-badge"
+              style="
+                font-family: &quot;JetBrains Mono&quot;, monospace;
+                font-size: 9px;
+                padding: 4px 10px;
+                border-radius: 20px;
+                border: 1px solid var(--b2);
+                color: var(--t3);
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                margin-bottom: 4px;
+              "
+            >
+              <span
+                id="scraper-dot"
+                style="
+                  width: 6px;
+                  height: 6px;
+                  border-radius: 50%;
+                  background: var(--t3);
+                "
+              ></span>
+              <span id="scraper-label">A verificar scraper…</span>
+            </div>
+            <button
+              class="btn btn-p"
+              id="btn-run-valuation"
+              onclick="runValuation('sce')"
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Avaliar este imóvel
+            </button>
+          </div>
+          <div id="valuation-result-sce" style="display: none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CUSTOM PIN POPUP ══ -->
+    <div id="cpop-overlay" onclick="maybeCClosePop(event)">
+      <div id="cpop-popup">
+        <div class="pop-head">
+          <div
+            class="pop-badge"
+            id="cpop-badge"
+            style="background: var(--ind-b); font-size: 20px"
+          >
+            📍
+          </div>
+          <div class="pop-titles">
+            <div class="pop-num" id="cpop-num">Pin personalizado</div>
+            <div class="pop-addr" id="cpop-addr-display">—</div>
+          </div>
+          <div
+            class="pop-close"
+            onclick="
+              document.getElementById('cpop-overlay').classList.remove('open')
+            "
+          >
+            ×
+          </div>
+        </div>
+        <div class="pop-tabs">
+          <div class="pop-tab active" onclick="setCPinTab('cert')">Imóvel</div>
+          <div class="pop-tab" onclick="setCPinTab('extra')">Info extra</div>
+          <div class="pop-tab" onclick="setCPinTab('aparencia')">Aparência</div>
+          <div class="pop-tab" onclick="setCPinTab('history')">Histórico</div>
+          <div class="pop-tab" onclick="setCPinTab('files')">Ficheiros</div>
+          <!-- Tab Avaliação – custom pin -->
+          <div class="pop-tab" onclick="setCPinTab('valuation')">
+            ACM - Avaliação
+          </div>
+        </div>
+        <div class="pop-panel active" id="cptab-cert">
+          <div class="extra-grid">
+            <div class="extra-field full">
+              <label>Morada / Descrição</label
+              ><input type="text" id="cp-morada" placeholder="Rua, Edifício…" />
+            </div>
+            <div class="extra-field">
+              <label>Localidade</label><input type="text" id="cp-local" />
+            </div>
+            <div class="extra-field">
+              <label>Freguesia</label><input type="text" id="cp-freg" />
+            </div>
+            <div class="extra-field">
+              <label>Concelho</label><input type="text" id="cp-conc" />
+            </div>
+            <div class="extra-field">
+              <label>Art. Matricial</label
+              ><input type="text" id="cp-artM" placeholder="Ex: 0231" />
+            </div>
+            <div class="extra-field">
+              <label>Fracção Autónoma</label><input type="text" id="cp-frac" />
+            </div>
+            <div class="extra-field">
+              <label>Conservatória</label><input type="text" id="cp-conserv" />
+            </div>
+            <div class="extra-field">
+              <label>Sob o Nº</label
+              ><input type="text" id="cp-sobN" placeholder="Ex: 1680" />
+            </div>
+            <div class="extra-field">
+              <label>Nº Certificado SCE</label
+              ><input type="text" id="cp-cert" placeholder="SCE000…" />
+            </div>
+            <div class="extra-field">
+              <label>Classe Energética</label>
+              <select id="cp-classe" onchange="onCPClasseChange()">
+                <option value="">—</option>
+                <option>A+</option>
+                <option>A</option>
+                <option>B</option>
+                <option>B-</option>
+                <option>C</option>
+                <option>D</option>
+                <option>E</option>
+                <option>F</option>
+                <option>G</option>
+              </select>
+            </div>
+            <div class="extra-field full">
+              <label>Perito</label>
+              <div style="display: flex; align-items: center; gap: 5px">
+                <input
+                  type="text"
+                  id="cp-perito"
+                  placeholder="Nº Perito…"
+                  class="filt-input"
+                  style="flex: 1; font-size: 11px"
+                  oninput="
+                    var btn = document.getElementById('cp-perito-btn');
+                    btn.style.display = this.value ? '' : 'none';
+                    btn.childNodes[btn.childNodes.length - 1].textContent =
+                      this.value;
+                  "
+                />
+                <span
+                  id="cp-perito-btn"
+                  class="perito-btn"
+                  style="display: none"
+                  onclick="
+                    showPerito(document.getElementById('cp-perito').value, this)
+                  "
+                >
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <circle
+                      cx="12"
+                      cy="16"
+                      r=".5"
+                      fill="currentColor"
+                      stroke-width="3"
+                    />
+                  </svg>
+                  <!-- label updated dynamically by oninput above -->
+                </span>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 4px">
+            <button
+              class="btn btn-p save-btn"
+              style="flex: 1"
+              onclick="saveCPin()"
+            >
+              Guardar
+            </button>
+            <button
+              class="btn btn-danger"
+              id="cpop-del-btn"
+              onclick="deleteCPin()"
+              style="display: none"
+            >
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M9 6V4h6v2" />
+              </svg>
+              Remover pin
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB: Aparência -->
+        <div class="pop-panel" id="cptab-aparencia">
+          <div class="extra-grid">
+            <div class="extra-field full" id="cp-appearance-wrap">
+              <label>Aparência do pin</label>
+              <div class="cp-appearance" style="margin-top: 6px">
+                <div class="cp-preview" id="cp-pin-preview"></div>
+                <div class="cp-picker-col">
+                  <div class="cp-picker-row">
+                    <span class="cp-picker-label">Cor</span>
+                    <input
+                      type="color"
+                      id="cp-color-wheel"
+                      title="Escolher cor"
+                    />
+                    <div id="cp-color-swatches"></div>
+                  </div>
+                  <div class="cp-picker-row">
+                    <span class="cp-picker-label">Ícone</span>
+                    <div id="cp-emoji-opts"></div>
+                  </div>
+                </div>
+              </div>
+              <div id="cp-classe-note"></div>
+            </div>
+          </div>
+          <button class="btn btn-p save-btn" onclick="saveCPin()">
+            Guardar aparência
+          </button>
+        </div>
+        <div class="pop-panel" id="cptab-extra">
+          <div class="extra-grid">
+            <div class="extra-field full">
+              <label style="display: flex; align-items: center; gap: 5px">
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                >
+                  <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                </svg>
+                Zona
+              </label>
+              <div
+                id="cp-zona-display"
+                style="
+                  padding: 6px 10px;
+                  background: var(--s3);
+                  border: 1px solid var(--b1);
+                  border-radius: var(--r1);
+                  font-size: 12px;
+                  color: var(--t3);
+                  font-style: italic;
+                  min-height: 30px;
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                "
+              >
+                <span
+                  id="cp-zona-dot"
+                  style="
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    display: inline-block;
+                    flex-shrink: 0;
+                    background: var(--t4);
+                  "
+                ></span>
+                <span id="cp-zona-name">Sem zona atribuída</span>
+              </div>
+            </div>
+            <div class="extra-field full">
+              <label>Consultor</label
+              ><select class="consultor-select" id="cp-consultor">
+                <option value="">— Sem consultor atribuído —</option>
+              </select>
+            </div>
+            <div class="extra-field full">
+              <label>Nome do proprietário</label
+              ><input
+                type="text"
+                id="cp-proprietario"
+                placeholder="Nome do proprietário / representante"
+              />
+            </div>
+            <div class="extra-field full">
+              <label>Contacto</label
+              ><input
+                type="text"
+                id="cp-contacto"
+                placeholder="Telefone, email…"
+              />
+            </div>
+            <div class="extra-field full">
+              <label>Estado de prospeção</label>
+              <div class="pipeline-stages" id="cp-pipeline">
+                <div
+                  class="ps-btn ps-prospecto"
+                  data-stage="prospecto"
+                  onclick="selectCPStage(this)"
+                >
+                  Prospecto
+                </div>
+                <div
+                  class="ps-btn ps-contactado"
+                  data-stage="contactado"
+                  onclick="selectCPStage(this)"
+                >
+                  Contactado
+                </div>
+                <div
+                  class="ps-btn ps-reuniao"
+                  data-stage="reuniao"
+                  onclick="selectCPStage(this)"
+                >
+                  Reunião
+                </div>
+                <div
+                  class="ps-btn ps-negociacao"
+                  data-stage="negociacao"
+                  onclick="selectCPStage(this)"
+                >
+                  Negociação
+                </div>
+                <div
+                  class="ps-btn ps-angariado"
+                  data-stage="angariado"
+                  onclick="selectCPStage(this)"
+                >
+                  Angariado
+                </div>
+                <div
+                  class="ps-btn ps-perdido"
+                  data-stage="perdido"
+                  onclick="selectCPStage(this)"
+                >
+                  Perdido
+                </div>
+                <div
+                  class="ps-btn ps-nao_angariavel"
+                  data-stage="nao_angariavel"
+                  onclick="selectCPStage(this)"
+                >
+                  Não Angariável
+                </div>
+              </div>
+            </div>
+            <div class="extra-field">
+              <label>Data de contacto</label
+              ><input type="date" id="cp-data-contacto" />
+            </div>
+            <div class="extra-field">
+              <label>Interesse</label>
+              <select id="cp-interesse">
+                <option value="">—</option>
+                <option>Alto</option>
+                <option>Médio</option>
+                <option>Baixo</option>
+                <option>Sem interesse</option>
+              </select>
+            </div>
+            <div class="extra-field full">
+              <label>Comentários / notas</label
+              ><textarea
+                id="cp-notas"
+                placeholder="Notas sobre este imóvel…"
+              ></textarea>
+            </div>
+          </div>
+          <button class="btn btn-p save-btn" onclick="saveCPin()">
+            Guardar informação extra
+          </button>
+        </div>
+        <div class="pop-panel" id="cptab-history">
+          <div class="history-log" id="cp-history-log"></div>
+          <div class="history-add">
+            <textarea
+              id="cp-history-input"
+              placeholder="Regista uma interação…"
+              onkeydown="
+                if (event.ctrlKey && event.key === 'Enter')
+                  addCPinHistoryEntry();
+              "
+            ></textarea>
+            <button
+              class="btn btn-p"
+              style="align-self: flex-end; padding: 8px 11px"
+              onclick="addCPinHistoryEntry()"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <div class="pop-panel" id="cptab-files">
+          <div class="files-list" id="cp-files-list"></div>
+          <input
+            type="file"
+            id="cp-file-input"
+            multiple
+            onchange="attachCPinFiles(event)"
+          />
+          <div
+            class="file-add-btn"
+            onclick="document.getElementById('cp-file-input').click()"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"
+              />
+            </svg>
+            Anexar ficheiro
+          </div>
+        </div>
+        <!-- PAINEL AVALIAÇÃO custom pin -->
+        <div class="pop-panel" id="cptab-valuation">
+          <div class="valuation-trigger">
+            <div class="vt-info" id="vt-info-cpin"></div>
+            <button class="btn btn-p" onclick="runValuation('cpin')">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Avaliar este imóvel
+            </button>
+          </div>
+          <div id="valuation-result-cpin" style="display: none"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- After-script: perito panel, dup modal, print divs -->
+    <!-- Perito info panel (floating, positioned near click) -->
+    <div id="perito-panel">
+      <div id="perito-panel-head">
+        <div id="perito-panel-badge">🏅</div>
+        <div>
+          <div id="perito-panel-num">—</div>
+          <div id="perito-panel-status">Perito Qualificado SCE</div>
+        </div>
+        <div id="perito-panel-close" onclick="closePeritoPanel()">×</div>
+      </div>
+      <div id="perito-fields"></div>
+      <div id="perito-not-found">
+        Perito não encontrado no ficheiro carregado.
+      </div>
+    </div>
+
+    <!-- Duplicate detection modal -->
+    <div id="dup-modal-overlay">
+      <div id="dup-modal">
+        <div id="dup-modal-head">
+          <h2>⚠️ Duplicados detectados</h2>
+          <span id="dup-modal-count"></span>
+        </div>
+        <div id="dup-modal-list"></div>
+        <div id="dup-modal-foot">
+          <button class="btn btn-s" style="flex: 1" onclick="dupRejectAll()">
+            Ignorar todos os duplicados
+          </button>
+          <button
+            class="btn btn-p"
+            style="flex: 1"
+            onclick="dupAcceptChecked()"
+          >
+            Importar seleccionados
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Print/PDF report container -->
+    <div id="print-report">
+      <h1 id="print-title">SCE · Relatório de Prospeção</h1>
+      <div class="print-meta" id="print-meta"></div>
+      <table>
+        <thead id="print-thead"></thead>
+        <tbody id="print-tbody"></tbody>
+      </table>
+    </div>
+    <!-- Session save indicator -->
+    <div id="save-indicator">
+      <span id="save-indicator-icon">●</span>
+      <span id="save-indicator-text">A guardar…</span>
+    </div>
+
+    <!-- Save indicator -->
+    <div id="save-indicator">
+      <span id="save-indicator-icon">●</span>
+      <span id="save-indicator-text">A guardar…</span>
+    </div>
+
+    <!-- Print report -->
+    <div id="print-report">
+      <h1 id="print-title">SCE · Relatório de Prospeção</h1>
+      <div class="print-meta" id="print-meta"></div>
+      <table>
+        <thead id="print-thead"></thead>
+        <tbody id="print-tbody"></tbody>
+      </table>
+    </div>
+
+    <div
+      id="zone-modal-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1500;
+        background: rgba(10, 12, 18, 0.85);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      "
+    >
+      <div
+        id="zone-modal"
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 340px;
+          max-width: 95vw;
+          padding: 22px 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+        "
+      >
+        <h3
+          style="font-size: 14px; font-weight: 700; color: var(--t1); margin: 0"
+        >
+          🗺️ Nova Zona
+        </h3>
+        <div>
+          <label
+            style="
+              font-size: 9px;
+              font-weight: 700;
+              letter-spacing: 0.1em;
+              text-transform: uppercase;
+              color: var(--t3);
+              display: block;
+              margin-bottom: 5px;
+            "
+            >Nome da zona</label
+          >
+          <input
+            type="text"
+            id="zone-modal-name"
+            placeholder="Ex: Deão, Alegria…"
+            style="
+              background: var(--s3);
+              border: 1px solid var(--b1);
+              border-radius: var(--r1);
+              color: var(--t1);
+              font-family: Inter, sans-serif;
+              font-size: 12px;
+              padding: 8px 10px;
+              outline: none;
+              width: 100%;
+              box-sizing: border-box;
+            "
+          />
+        </div>
+        <div style="display: flex; gap: 12px">
+          <div>
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+                display: block;
+                margin-bottom: 5px;
+              "
+              >Cor</label
+            >
+            <input
+              type="color"
+              id="zone-modal-color"
+              value="#6c63ff"
+              style="
+                width: 42px;
+                height: 32px;
+                padding: 2px;
+                cursor: pointer;
+                border-radius: var(--r1);
+                border: 1px solid var(--b1);
+                background: var(--s3);
+              "
+            />
+          </div>
+          <div style="flex: 1">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+                display: block;
+                margin-bottom: 5px;
+              "
+              >Freguesia (opcional)</label
+            >
+            <input
+              type="text"
+              id="zone-modal-freg"
+              placeholder="Ex: Imaculado Coração…"
+              style="
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                color: var(--t1);
+                font-family: Inter, sans-serif;
+                font-size: 12px;
+                padding: 8px 10px;
+                outline: none;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            />
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button class="tb-btn primary" onclick="confirmZone()">
+            Guardar Zona
+          </button>
+          <button class="tb-btn" onclick="cancelZone()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone Edit Modal -->
+    <div
+      id="zone-edit-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: rgba(10, 12, 18, 0.85);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      "
+      onclick="if (event.target === this) closeZoneEdit();"
+    >
+      <div
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 420px;
+          max-width: 95vw;
+          max-height: 80dvh;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+          overflow: hidden;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--b1);
+          "
+        >
+          <div style="font-size: 14px; font-weight: 700">Editar Zona</div>
+          <div
+            onclick="closeZoneEdit()"
+            style="
+              cursor: pointer;
+              color: var(--t3);
+              font-size: 18px;
+              padding: 0 4px;
+            "
+          >
+            ×
+          </div>
+        </div>
+        <div
+          style="
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+          "
+        >
+          <input type="hidden" id="ze-id" />
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+              "
+              >Nome da zona</label
+            >
+            <input
+              id="ze-name"
+              type="text"
+              style="
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                color: var(--t1);
+                font-family: inherit;
+                font-size: 13px;
+                padding: 8px 11px;
+                outline: none;
+              "
+              oninput="this.style.borderColor = 'rgba(108,99,255,.4)'"
+            />
+          </div>
+          <div style="display: flex; gap: 12px">
+            <div
+              style="display: flex; flex-direction: column; gap: 4px; flex: 1"
+            >
+              <label
+                style="
+                  font-size: 9px;
+                  font-weight: 700;
+                  letter-spacing: 0.1em;
+                  text-transform: uppercase;
+                  color: var(--t3);
+                "
+                >Cor</label
+              >
+              <input
+                id="ze-color"
+                type="color"
+                style="
+                  width: 100%;
+                  height: 36px;
+                  border-radius: var(--r1);
+                  border: 1px solid var(--b1);
+                  background: var(--s3);
+                  cursor: pointer;
+                  padding: 2px;
+                "
+              />
+            </div>
+            <div
+              style="display: flex; flex-direction: column; gap: 4px; flex: 2"
+            >
+              <label
+                style="
+                  font-size: 9px;
+                  font-weight: 700;
+                  letter-spacing: 0.1em;
+                  text-transform: uppercase;
+                  color: var(--t3);
+                "
+                >Freguesia</label
+              >
+              <input
+                id="ze-freg"
+                type="text"
+                placeholder="Ex: IMACULADO CORAÇÃO DE MARIA"
+                style="
+                  background: var(--s3);
+                  border: 1px solid var(--b1);
+                  border-radius: var(--r1);
+                  color: var(--t1);
+                  font-family: inherit;
+                  font-size: 12px;
+                  padding: 8px 11px;
+                  outline: none;
+                "
+              />
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+              "
+              >Consultores atribuídos</label
+            >
+            <div
+              id="ze-consult-list"
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                max-height: 140px;
+                overflow-y: auto;
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                padding: 8px 10px;
+              "
+            ></div>
+          </div>
+        </div>
+        <div
+          style="
+            display: flex;
+            gap: 8px;
+            padding: 12px 18px;
+            border-top: 1px solid var(--b1);
+          "
+        >
+          <button
+            onclick="closeZoneEdit()"
+            style="
+              flex: 1;
+              padding: 9px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-family: inherit;
+              font-size: 12px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Cancelar
+          </button>
+          <button
+            onclick="saveZoneEdit()"
+            style="
+              flex: 2;
+              padding: 9px;
+              background: var(--ind);
+              border: none;
+              border-radius: var(--r1);
+              color: #fff;
+              font-family: inherit;
+              font-size: 12px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KML/KMZ Import Selection Dialog -->
+    <div
+      id="kml-import-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: rgba(10, 12, 18, 0.85);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      <div
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 480px;
+          max-width: 95vw;
+          max-height: 85dvh;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+          overflow: hidden;
+        "
+      >
+        <div style="padding: 16px 18px; border-bottom: 1px solid var(--b1)">
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px">
+            Importar polígonos
+          </div>
+          <div style="font-size: 11px; color: var(--t3)">
+            Selecciona os polígonos a importar e escolhe como os tratar
+          </div>
+        </div>
+        <div
+          id="kml-import-list"
+          style="
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+          "
+        ></div>
+        <div
+          style="
+            padding: 10px 14px;
+            border-top: 1px solid var(--b1);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+          "
+        >
+          <button
+            onclick="
+              document
+                .getElementById('kml-import-overlay')
+                .querySelectorAll('input[type=checkbox]')
+                .forEach((cb) => (cb.checked = true))
+            "
+            style="
+              padding: 6px 10px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-size: 11px;
+              cursor: pointer;
+              font-family: inherit;
+            "
+          >
+            Seleccionar todos
+          </button>
+          <button
+            onclick="
+              document
+                .getElementById('kml-import-overlay')
+                .querySelectorAll('input[type=checkbox]')
+                .forEach((cb) => (cb.checked = false))
+            "
+            style="
+              padding: 6px 10px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-size: 11px;
+              cursor: pointer;
+              font-family: inherit;
+            "
+          >
+            Limpar
+          </button>
+          <div style="flex: 1"></div>
+          <button
+            onclick="
+              document
+                .getElementById('kml-import-overlay')
+                .classList.remove('open')
+            "
+            style="
+              padding: 6px 12px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-family: inherit;
+              font-size: 11px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Cancelar
+          </button>
+          <button
+            onclick="confirmKMLImport(false)"
+            style="
+              padding: 6px 12px;
+              background: rgba(229, 62, 62, 0.15);
+              border: 1px solid rgba(229, 62, 62, 0.3);
+              border-radius: var(--r1);
+              color: #e53e3e;
+              font-family: inherit;
+              font-size: 11px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+            title="Importar como limites de freguesia — linhas vermelhas, sem fill, filtráveis"
+          >
+            🗺️ Como fronteiras
+          </button>
+          <button
+            onclick="confirmKMLImport(true)"
+            style="
+              padding: 6px 12px;
+              background: var(--ind-g);
+              border: 1px solid rgba(108, 99, 255, 0.3);
+              border-radius: var(--r1);
+              color: #a78bfa;
+              font-family: inherit;
+              font-size: 11px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+            title="Importar como zonas de prospeção — com cor, legenda e filtro"
+          >
+            ◆ Como zonas
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── App logic ────────────────────────────────────────────────── -->
+    <script src="js/mipa.js"></script>
+    <script src="js/mipa-valuation.js"></script>
+
+    <!-- ══ MODAL: Nova Rota ══ -->
+    <div
+      id="route-modal-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: rgba(10, 12, 18, 0.88);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      "
+      onclick="if (event.target === this) closeNewRouteModal();"
+    >
+      <div
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 420px;
+          max-width: 95vw;
+          max-height: 85dvh;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+          overflow: hidden;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--b1);
+          "
+        >
+          <div style="font-size: 14px; font-weight: 700">
+            🗺️ Nova Rota de Prospeção
+          </div>
+          <div
+            onclick="closeNewRouteModal()"
+            style="
+              cursor: pointer;
+              color: var(--t3);
+              font-size: 18px;
+              padding: 0 4px;
+            "
+          >
+            ×
+          </div>
+        </div>
+        <div
+          style="
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+          "
+        >
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+              "
+              >Zona</label
+            >
+            <select
+              id="rm-zone"
+              style="
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                color: var(--t1);
+                font-family: inherit;
+                font-size: 12px;
+                padding: 8px 10px;
+                outline: none;
+              "
+            ></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+              "
+              >Nome da rota (opcional)</label
+            >
+            <input
+              id="rm-name"
+              type="text"
+              style="
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                color: var(--t1);
+                font-family: inherit;
+                font-size: 12px;
+                padding: 8px 10px;
+                outline: none;
+              "
+            />
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label
+              style="
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                text-transform: uppercase;
+                color: var(--t3);
+              "
+              >Consultores</label
+            >
+            <div
+              id="rm-consultores"
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                background: var(--s3);
+                border: 1px solid var(--b1);
+                border-radius: var(--r1);
+                padding: 8px 10px;
+                max-height: 130px;
+                overflow-y: auto;
+              "
+            ></div>
+          </div>
+          <div
+            style="
+              background: var(--ind-b);
+              border: 1px solid rgba(108, 99, 255, 0.2);
+              border-radius: var(--r1);
+              padding: 10px 12px;
+              font-size: 11px;
+              color: var(--t2);
+              line-height: 1.5;
+            "
+          >
+            💡 A rota é calculada por proximidade geográfica (percurso mínimo).
+            Cada consultor recebe uma área geográfica contínua da zona.
+          </div>
+        </div>
+        <div
+          style="
+            display: flex;
+            gap: 8px;
+            padding: 12px 18px;
+            border-top: 1px solid var(--b1);
+          "
+        >
+          <button
+            onclick="closeNewRouteModal()"
+            style="
+              flex: 1;
+              padding: 9px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-family: inherit;
+              font-size: 12px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Cancelar
+          </button>
+          <button
+            onclick="confirmNewRoute()"
+            style="
+              flex: 2;
+              padding: 9px;
+              background: var(--ind);
+              border: none;
+              border-radius: var(--r1);
+              color: #fff;
+              font-family: inherit;
+              font-size: 12px;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            ▶ Gerar Rota
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MODAL: Detalhe de Rota ══ -->
+    <div
+      id="route-detail-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: rgba(10, 12, 18, 0.88);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      "
+      onclick="if (event.target === this) closeRouteDetail();"
+    >
+      <div
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 520px;
+          max-width: 96vw;
+          height: 85dvh;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+          overflow: hidden;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--b1);
+            flex-shrink: 0;
+          "
+        >
+          <div
+            id="rd-title"
+            style="
+              font-size: 13px;
+              font-weight: 700;
+              flex: 1;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            "
+          ></div>
+          <div
+            onclick="closeRouteDetail()"
+            style="
+              cursor: pointer;
+              color: var(--t3);
+              font-size: 18px;
+              padding: 0 6px;
+            "
+          >
+            ×
+          </div>
+        </div>
+        <!-- Print selector bar -->
+        <div
+          id="rd-print-bar"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 0;
+            padding: 0;
+            border-bottom: 1px solid var(--b1);
+            flex-shrink: 0;
+            overflow-x: auto;
+          "
+        >
+          <!-- populated by openRouteDetail() -->
+        </div>
+        <div
+          style="
+            font-size: 10px;
+            color: var(--t3);
+            padding: 5px 18px;
+            border-bottom: 1px solid var(--b1);
+            flex-shrink: 0;
+            font-style: italic;
+          "
+        >
+          Clica num imóvel para marcar: ⬜ Pendente → ✅ Visitado → ❓ Sem
+          resposta → 🔒 Ausente
+        </div>
+        <div
+          id="rd-body"
+          style="flex: 1; overflow-y: auto; padding: 8px 10px"
+        ></div>
+      </div>
+    </div>
+
+    <!-- ══ MODAL: SCE Import ══════════════════════════════════ -->
+    <div
+      id="sce-import-overlay"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 1600;
+        background: rgba(10, 12, 18, 0.88);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 40px;
+        overflow-y: auto;
+      "
+      onclick="if (event.target === this) closeSCEImportPanel();"
+    >
+      <div
+        style="
+          background: var(--s2);
+          border: 1px solid var(--b2);
+          border-radius: var(--r3);
+          width: 680px;
+          max-width: 96vw;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+          overflow: hidden;
+          margin-bottom: 40px;
+        "
+      >
+        <!-- Header -->
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--b1);
+            flex-shrink: 0;
+          "
+        >
+          <div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--t1)">
+              🔌 SCE Import — Integração com Scraper
+            </div>
+            <div style="font-size: 10px; color: var(--t3); margin-top: 2px">
+              Configura o scraper, importa certificados com filtro de datas e
+              verifica duplicados
+            </div>
+          </div>
+          <div
+            onclick="closeSCEImportPanel()"
+            style="
+              cursor: pointer;
+              color: var(--t3);
+              font-size: 20px;
+              padding: 0 6px;
+              line-height: 1;
+            "
+          >
+            ×
+          </div>
+        </div>
+
+        <!-- Body: 2 columns -->
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            overflow: hidden;
+          "
+        >
+          <!-- LEFT: Config + Import -->
+          <div
+            style="
+              padding: 16px 18px;
+              border-right: 1px solid var(--b1);
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              overflow-y: auto;
+              max-height: 75vh;
+            "
+          >
+            <!-- Step 1 -->
+            <div class="sce-step">
+              <div class="sce-step-num">1</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">Concelho</div>
+                <input
+                  id="sce-concelho"
+                  type="text"
+                  value="Funchal"
+                  placeholder="Ex: Funchal, Câmara de Lobos…"
+                  style="
+                    width: 100%;
+                    background: var(--s3);
+                    border: 1px solid var(--b1);
+                    border-radius: var(--r1);
+                    color: var(--t1);
+                    font-family: inherit;
+                    font-size: 12px;
+                    padding: 6px 9px;
+                    outline: none;
+                    margin-top: 5px;
+                  "
+                />
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="sce-step">
+              <div class="sce-step-num">2</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">Freguesias a pesquisar</div>
+                <div style="display: flex; gap: 5px; margin: 5px 0 4px">
+                  <button
+                    class="tb-btn"
+                    onclick="sceSelectAllFregs(true)"
+                    style="font-size: 9px; padding: 3px 7px"
+                  >
+                    Todas
+                  </button>
+                  <button
+                    class="tb-btn"
+                    onclick="sceSelectAllFregs(false)"
+                    style="font-size: 9px; padding: 3px 7px"
+                  >
+                    Nenhuma
+                  </button>
+                </div>
+                <div
+                  id="sce-freg-list"
+                  style="
+                    max-height: 180px;
+                    overflow-y: auto;
+                    background: var(--s3);
+                    border: 1px solid var(--b1);
+                    border-radius: var(--r1);
+                    padding: 4px 2px;
+                  "
+                ></div>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="sce-step">
+              <div class="sce-step-num">3</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">Intervalo de datas de emissão</div>
+                <div
+                  style="
+                    font-size: 10px;
+                    color: var(--t3);
+                    margin: 4px 0 6px;
+                    line-height: 1.4;
+                  "
+                >
+                  Deixa em branco para importar tudo. Para actualizações, usa
+                  <span
+                    style="color: var(--ind); cursor: pointer; font-weight: 600"
+                    onclick="sceSetDateLastImport()"
+                    >→ última importação</span
+                  >
+                  como data de início.
+                </div>
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 8px;
+                  "
+                >
+                  <div>
+                    <label
+                      style="
+                        font-size: 9px;
+                        font-weight: 700;
+                        letter-spacing: 0.08em;
+                        text-transform: uppercase;
+                        color: var(--t3);
+                        display: block;
+                        margin-bottom: 3px;
+                      "
+                    >
+                      De
+                    </label>
+                    <input
+                      id="sce-date-from"
+                      type="date"
+                      style="
+                        width: 100%;
+                        background: var(--s3);
+                        border: 1px solid var(--b1);
+                        border-radius: var(--r1);
+                        color: var(--t1);
+                        font-family: inherit;
+                        font-size: 11px;
+                        padding: 6px 8px;
+                        outline: none;
+                      "
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style="
+                        font-size: 9px;
+                        font-weight: 700;
+                        letter-spacing: 0.08em;
+                        text-transform: uppercase;
+                        color: var(--t3);
+                        display: block;
+                        margin-bottom: 3px;
+                      "
+                    >
+                      Até
+                    </label>
+                    <input
+                      id="sce-date-to"
+                      type="date"
+                      style="
+                        width: 100%;
+                        background: var(--s3);
+                        border: 1px solid var(--b1);
+                        border-radius: var(--r1);
+                        color: var(--t1);
+                        font-family: inherit;
+                        font-size: 11px;
+                        padding: 6px 8px;
+                        outline: none;
+                      "
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 4: Generate config -->
+            <div class="sce-step">
+              <div class="sce-step-num">4</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">
+                  Gerar configuração para o Scraper
+                </div>
+                <div
+                  style="
+                    font-size: 10px;
+                    color: var(--t3);
+                    margin: 4px 0 7px;
+                    line-height: 1.4;
+                  "
+                >
+                  Descarrega o
+                  <code
+                    style="
+                      background: var(--s4);
+                      padding: 1px 4px;
+                      border-radius: 3px;
+                    "
+                    >mipa_config.json</code
+                  >
+                  e coloca-o na pasta do scraper. O scraper lê este ficheiro
+                  automaticamente e já sabe as freguesias e datas a pesquisar.
+                </div>
+                <button
+                  onclick="generateScraperConfig()"
+                  style="
+                    width: 100%;
+                    padding: 8px;
+                    background: var(--ind);
+                    border: none;
+                    border-radius: var(--r1);
+                    color: #fff;
+                    font-family: inherit;
+                    font-size: 12px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Descarregar mipa_config.json
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 5: Run scraper notice -->
+            <div class="sce-step">
+              <div class="sce-step-num">5</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">Correr o Scraper</div>
+                <div
+                  style="
+                    background: var(--s3);
+                    border-radius: var(--r1);
+                    padding: 10px 12px;
+                    font-size: 10px;
+                    color: var(--t2);
+                    line-height: 1.6;
+                    margin-top: 4px;
+                    border-left: 3px solid var(--amber);
+                  "
+                >
+                  <div
+                    style="
+                      font-weight: 600;
+                      color: var(--amber);
+                      margin-bottom: 4px;
+                    "
+                  >
+                    ⚙️ Terminal
+                  </div>
+                  <code
+                    style="
+                      font-family: &quot;JetBrains Mono&quot;, monospace;
+                      font-size: 10px;
+                    "
+                  >
+                    python sce_scraper_v10.py
+                  </code>
+                  <div style="margin-top: 6px; color: var(--t3)">
+                    O scraper lê o
+                    <code>mipa_config.json</code> automaticamente, abre o
+                    browser e extrai os certificados para a pasta
+                    <code>data/</code>.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 6: Import Excel -->
+            <div class="sce-step">
+              <div class="sce-step-num">6</div>
+              <div class="sce-step-body">
+                <div class="sce-step-title">
+                  Importar Excel gerado pelo Scraper
+                </div>
+                <div
+                  style="
+                    font-size: 10px;
+                    color: var(--t3);
+                    margin: 4px 0 7px;
+                    line-height: 1.4;
+                  "
+                >
+                  O filtro de datas e a verificação de duplicados são aplicados
+                  automaticamente.
+                </div>
+                <button
+                  onclick="document.getElementById('sce-excel-input').click()"
+                  style="
+                    width: 100%;
+                    padding: 8px;
+                    background: var(--s3);
+                    border: 1px solid var(--ind);
+                    border-radius: var(--r1);
+                    color: var(--ind);
+                    font-family: inherit;
+                    font-size: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Importar Excel SCE…
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- /LEFT -->
+
+          <!-- RIGHT: Import Log -->
+          <div style="display: flex; flex-direction: column; max-height: 75vh">
+            <div
+              style="
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--b1);
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+              "
+            >
+              <div style="font-size: 11px; font-weight: 700; color: var(--t1)">
+                📋 Histórico de Importações
+              </div>
+              <div
+                style="
+                  font-size: 9px;
+                  font-family: &quot;JetBrains Mono&quot;, monospace;
+                  color: var(--t3);
+                "
+              >
+                últimas 50
+              </div>
+            </div>
+            <!-- Summary KPIs -->
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1px;
+                background: var(--b1);
+                border-bottom: 1px solid var(--b1);
+                flex-shrink: 0;
+              "
+            >
+              <div
+                style="
+                  background: var(--s2);
+                  padding: 10px 12px;
+                  text-align: center;
+                "
+              >
+                <div
+                  style="font-size: 18px; font-weight: 800; color: var(--t1)"
+                  id="sce-log-count"
+                >
+                  0
+                </div>
+                <div style="font-size: 9px; color: var(--t3); margin-top: 2px">
+                  importações
+                </div>
+              </div>
+              <div
+                style="
+                  background: var(--s2);
+                  padding: 10px 12px;
+                  text-align: center;
+                "
+              >
+                <div
+                  style="font-size: 18px; font-weight: 800; color: var(--green)"
+                  id="sce-log-total"
+                >
+                  0
+                </div>
+                <div style="font-size: 9px; color: var(--t3); margin-top: 2px">
+                  certificados
+                </div>
+              </div>
+            </div>
+            <!-- Log list -->
+            <div
+              id="sce-import-log"
+              style="flex: 1; overflow-y: auto; font-size: 11px"
+            ></div>
+          </div>
+          <!-- /RIGHT -->
+        </div>
+        <!-- /grid -->
+
+        <!-- Footer -->
+        <div
+          style="
+            padding: 10px 18px;
+            border-top: 1px solid var(--b1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+          "
+        >
+          <div style="font-size: 10px; color: var(--t3)">
+            💡 Usa o scraper v10 ou superior para suporte ao
+            <code
+              style="
+                background: var(--s4);
+                padding: 1px 4px;
+                border-radius: 3px;
+              "
+              >mipa_config.json</code
+            >
+          </div>
+          <button
+            onclick="closeSCEImportPanel()"
+            style="
+              padding: 7px 16px;
+              background: var(--s3);
+              border: 1px solid var(--b2);
+              border-radius: var(--r1);
+              color: var(--t2);
+              font-family: inherit;
+              font-size: 12px;
+              font-weight: 600;
+              cursor: pointer;
+            "
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- /sce-import-overlay -->
+  </body>
+</html>
