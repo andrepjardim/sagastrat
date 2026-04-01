@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sce-browser",
+  "description": "Grants the SCE browser window Tauri IPC access when loading sce.pt — enables window.__MIPA_REPORT__ to call sce_receive_data",
+  "remote": {
+    "urls": ["https://www.sce.pt/*", "https://sce.pt/*"]
+  },
+  "windows": ["sce-browser"],
+  "permissions": [
+    "core:default"
+  ]
+}
