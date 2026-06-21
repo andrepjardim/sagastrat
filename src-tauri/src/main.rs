@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    mipa_v2_lib::run()
+    mipa_scaffold_lib::run()
 }
